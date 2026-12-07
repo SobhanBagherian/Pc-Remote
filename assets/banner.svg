@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#07111a"/>
+      <stop offset="55%" stop-color="#0b1b29"/>
+      <stop offset="100%" stop-color="#07131d"/>
+    </linearGradient>
+    <linearGradient id="cyanGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00bcd4"/>
+      <stop offset="100%" stop-color="#4dd0e1"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#00bcd4" stroke-opacity="0.07" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="320" rx="16" fill="url(#bg)"/>
+  <rect width="1200" height="320" rx="16" fill="url(#grid)"/>
+  <rect x="8" y="8" width="1184" height="304" rx="12" fill="none" stroke="#00bcd4" stroke-opacity="0.35" stroke-width="1.5"/>
+
+  <!-- Left decorative hexagon with monitor & remote signal icon -->
+  <g transform="translate(88, 72)">
+    <polygon points="88,0 164,44 164,132 88,176 12,132 12,44" fill="#0b2233" stroke="#00bcd4" stroke-width="2.5"/>
+    <!-- Monitor frame -->
+    <rect x="46" y="48" width="84" height="58" rx="6" fill="#071622" stroke="#4dd0e1" stroke-width="2.4"/>
+    <line x1="72" y1="118" x2="104" y2="118" stroke="#00bcd4" stroke-width="2.6" stroke-linecap="round"/>
+    <line x1="88" y1="106" x2="88" y2="118" stroke="#00bcd4" stroke-width="2.6"/>
+    <!-- Telegram / remote signal pulse inside monitor -->
+    <polygon points="73,77 104,64 96,91 86,82 73,77" fill="#4dd0e1"/>
+    <line x1="86" y1="82" x2="104" y2="64" stroke="#071622" stroke-width="1.5"/>
+    <!-- Hexagon corner nodes -->
+    <circle cx="88" cy="0" r="4" fill="#4dd0e1"/>
+    <circle cx="164" cy="44" r="4" fill="#4dd0e1"/>
+    <circle cx="164" cy="132" r="4" fill="#4dd0e1"/>
+    <circle cx="88" cy="176" r="4" fill="#4dd0e1"/>
+    <circle cx="12" cy="132" r="4" fill="#4dd0e1"/>
+    <circle cx="12" cy="44" r="4" fill="#4dd0e1"/>
+  </g>
+
+  <!-- Main Title -->
+  <text x="300" y="128" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="68" font-weight="800" letter-spacing="4" fill="#ffffff">PC-<tspan fill="url(#cyanGrad)">REMOTE</tspan></text>
+
+  <!-- Subtitle -->
+  <text x="302" y="172" font-family="monospace" font-size="21" fill="#b2ebf2">Cross-Platform Telegram Remote Control &amp; System Monitor</text>
+
+  <!-- Feature Pills -->
+  <g transform="translate(302, 202)" font-family="monospace" font-size="14" font-weight="bold">
+    <rect x="0" y="0" width="160" height="32" rx="6" fill="#0d2a3a" stroke="#00bcd4" stroke-opacity="0.6"/>
+    <text x="80" y="21" text-anchor="middle" fill="#4dd0e1">SYSTEM MONITOR</text>
+
+    <rect x="174" y="0" width="154" height="32" rx="6" fill="#0d2a3a" stroke="#00bcd4" stroke-opacity="0.6"/>
+    <text x="251" y="21" text-anchor="middle" fill="#4dd0e1">POWER &amp; FILES</text>
+
+    <rect x="342" y="0" width="166" height="32" rx="6" fill="#0d2a3a" stroke="#00bcd4" stroke-opacity="0.6"/>
+    <text x="425" y="21" text-anchor="middle" fill="#4dd0e1">SHELL &amp; MEDIA</text>
+
+    <rect x="522" y="0" width="158" height="32" rx="6" fill="#0d2a3a" stroke="#00bcd4" stroke-opacity="0.6"/>
+    <text x="601" y="21" text-anchor="middle" fill="#4dd0e1">PROXY + ALERTS</text>
+  </g>
+
+  <!-- Right subtle corner text -->
+  <text x="1164" y="294" text-anchor="end" font-family="monospace" font-size="13" fill="#00bcd4" fill-opacity="0.65">github.com/SobhanBagherian/Pc-Remote</text>
+</svg>
