@@ -23,10 +23,16 @@ echo "Installing Python dependencies..."
 "$VENV_DIR/bin/pip" install --upgrade pip -q
 "$VENV_DIR/bin/pip" install -r "$PROJECT_DIR/requirements.txt"
 
-if [ ! -f "$PROJECT_DIR/config.json" ]; then
-  cp "$PROJECT_DIR/config.example.json" "$PROJECT_DIR/config.json"
-  echo "Created config.json from config.example.json."
-  echo "Please edit config.json and set your bot_token and allowed_user_ids."
+if [ ! -f "$PROJECT_DIR/config.json" ] || grep -q "YOUR_TELEGRAM_BOT_TOKEN_HERE" "$PROJECT_DIR/config.json"; then
+  if [ -t 0 ]; then
+    echo ""
+    echo "Launching First-Run Setup Wizard..."
+    "$VENV_DIR/bin/python" "$PROJECT_DIR/main.py" --setup-only --config "$PROJECT_DIR/config.json"
+  elif [ ! -f "$PROJECT_DIR/config.json" ]; then
+    cp "$PROJECT_DIR/config.example.json" "$PROJECT_DIR/config.json"
+    echo "Created config.json from config.example.json."
+    echo "Run '$VENV_DIR/bin/python $PROJECT_DIR/main.py --setup-only' interactively to configure it."
+  fi
 fi
 
 mkdir -p "$USER_SYSTEMD_DIR"

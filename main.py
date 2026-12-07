@@ -14,9 +14,10 @@ import httpx
 from telegram.error import InvalidToken, NetworkError, TimedOut
 
 from pc_remote.bot import PcRemoteBot
-from pc_remote.config import AppConfig, ConfigError
+from pc_remote.config import AppConfig, ConfigError, resolve_config_path
 from pc_remote.modules import desktop
 from pc_remote.utils import setup_logging
+from pc_remote.wizard import is_interactive_tty, needs_setup, run_first_run_wizard
 
 
 def parse_args() -> argparse.Namespace:
@@ -26,6 +27,17 @@ def parse_args() -> argparse.Namespace:
         "--config",
         default=None,
         help="Path to config.json (defaults to ./config.json or $PC_REMOTE_CONFIG)",
+    )
+    parser.add_argument(
+        "-s",
+        "--setup",
+        action="store_true",
+        help="Run the interactive setup wizard to create/update config.json",
+    )
+    parser.add_argument(
+        "--setup-only",
+        action="store_true",
+        help="Run the interactive setup wizard and exit without starting the bot",
     )
     return parser.parse_args()
 
@@ -113,9 +125,27 @@ async def wait_for_telegram_connection(config: AppConfig, logger: logging.Logger
 def main() -> int:
     args = parse_args()
     base_dir = Path(__file__).resolve().parent
+    cfg_path = resolve_config_path(args.config)
+
+    if args.setup or args.setup_only or needs_setup(cfg_path):
+        if not is_interactive_tty():
+            print(
+                f"[ERROR] Configuration file {cfg_path} is missing or incomplete, "
+                "and stdin is not interactive.\n"
+                "Run `python main.py --setup` in a terminal once to configure your Bot Token and User ID.",
+                file=sys.stderr,
+            )
+            return 1
+        try:
+            run_first_run_wizard(cfg_path)
+        except KeyboardInterrupt:
+            print("\nSetup cancelled.", file=sys.stderr)
+            return 1
+        if args.setup_only:
+            return 0
 
     try:
-        config = AppConfig.load(args.config)
+        config = AppConfig.load(cfg_path)
     except ConfigError as exc:
         print(f"[ERROR] {exc}", file=sys.stderr)
         return 1

@@ -5,7 +5,7 @@
 
   <p align="center">
     <a href="https://github.com/SobhanBagherian/Pc-Remote"><img src="https://img.shields.io/badge/SobhanBagherian-Pc--Remote-00bcd4?style=flat-square&logo=github" height="20" alt="SobhanBagherian/Pc-Remote"/></a>
-    <a href="https://github.com/SobhanBagherian/Pc-Remote/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/Version-v1.0.0-00bcd4?style=flat-square" height="20" alt="Version v1.0.0"/></a>
+    <a href="https://github.com/SobhanBagherian/Pc-Remote/releases/tag/v1.1.0"><img src="https://img.shields.io/badge/Version-v1.1.0-00bcd4?style=flat-square" height="20" alt="Version v1.1.0"/></a>
     <a href="https://github.com/SobhanBagherian/Pc-Remote/stargazers"><img src="https://badgen.net/github/stars/SobhanBagherian/Pc-Remote?icon=github&color=00bcd4" height="20" alt="Stars"/></a>
     <a href="https://github.com/SobhanBagherian/Pc-Remote/network/members"><img src="https://badgen.net/github/forks/SobhanBagherian/Pc-Remote?icon=github&color=00bcd4" height="20" alt="Forks"/></a>
     <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.10%2B-3776ab?style=flat-square&logo=python&logoColor=white" height="20" alt="Python 3.10+"/></a>
@@ -99,6 +99,12 @@ A modular, resilient, and security-first **Telegram PC Remote Controller** built
       <td>Starts on boot, retries silently when Telegram is filtered/offline, reloads <code>proxy_url</code> live, and pops a top-of-screen alert banner.</td>
     </tr>
     <tr>
+      <td><strong>First-Run Setup Wizard</strong></td>
+      <td>Stable</td>
+      <td>High</td>
+      <td>Interactive first-launch CLI prompts for Bot Token, User ID(s), Proxy, PIN, paths, and thresholds; saves to <code>config.json</code>.</td>
+    </tr>
+    <tr>
       <td><strong>Security &amp; Portable Config</strong></td>
       <td>Stable</td>
       <td>High</td>
@@ -116,10 +122,14 @@ A modular, resilient, and security-first **Telegram PC Remote Controller** built
 
 <!-- About the Project -->
 ## :star2: About the Project
-**PC-Remote** (`v1.0.0`) eliminates the need to maintain separate Linux and Windows remote bots or expose SSH/RDP ports to the internet. Every variable setting, secret token, user ID, path restriction, and threshold lives cleanly in `config.json` (excluded from Git via `.gitignore`), while `config.example.json` serves as a safe GitHub template.
+**PC-Remote** (`v1.1.0`) eliminates the need to maintain separate Linux and Windows remote bots or expose SSH/RDP ports to the internet. On first launch, an interactive **First-Run Setup Wizard** asks for your Telegram Bot Token, numeric User ID, and optional variables, writing everything cleanly to `config.json` (excluded from Git via `.gitignore`), while `config.example.json` serves as a safe GitHub template.
 
 <!-- Features -->
 ### 🎯 Complete Feature List
+
+- **Interactive First-Run Setup Wizard**
+  - Automatically launches on first run (or via `python main.py --setup`) when `config.json` is missing or unconfigured.
+  - Prompts for Telegram Bot Token, authorized User ID(s), Admin Chat ID, optional Proxy URL, Device Name, PIN code, shell/power/delete permissions, upload path, startup/shutdown alerts, and CPU/RAM thresholds, saving `config.json` with `0600` permissions.
 
 - **Boot Autostart &amp; Graceful Shutdown Lifecycle**
   - **Linux (`systemd`)**: Installs as a user service (`pc-remote.service`) with optional `loginctl enable-linger` so it launches immediately on system boot (even before GUI login) and shuts down cleanly on `SIGTERM`.
@@ -163,15 +173,14 @@ A modular, resilient, and security-first **Telegram PC Remote Controller** built
 <!-- Installation -->
 ## :gear: Installation (From Scratch)
 
-### 1. Clone &amp; Prepare `config.json`
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/SobhanBagherian/Pc-Remote.git
 cd Pc-Remote
-cp config.example.json config.json
 ```
 
-Edit `config.json` and fill in `telegram.bot_token`, `telegram.allowed_user_ids`, `telegram.admin_chat_id`, and (optionally) `telegram.proxy_url`.
+*(You can either let the **First-Run Setup Wizard** create `config.json` automatically during `./install.sh` / `python main.py`, or copy `cp config.example.json config.json` manually beforehand.)*
 
 ### 2A. Linux / Ubuntu Setup (Autostart on Boot)
 
@@ -216,6 +225,12 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 python main.py
+```
+
+On the first run, the interactive setup wizard will ask for your Telegram Bot Token, numeric User ID, and optional variables. To re-run the wizard anytime:
+
+```bash
+python main.py --setup
 ```
 
 <div>&nbsp;</div>

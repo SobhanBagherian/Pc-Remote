@@ -18,6 +18,7 @@ if (-not (Test-Path $VenvDir)) {
 }
 
 $PipExe = Join-Path $VenvDir "Scripts\pip.exe"
+$PythonExe = Join-Path $VenvDir "Scripts\python.exe"
 $PythonwExe = Join-Path $VenvDir "Scripts\pythonw.exe"
 $MainPy = Join-Path $ProjectDir "main.py"
 $ConfigPath = Join-Path $ProjectDir "config.json"
@@ -27,10 +28,13 @@ Write-Host "Installing dependencies..."
 & $PipExe install --upgrade pip -q
 & $PipExe install -r (Join-Path $ProjectDir "requirements.txt")
 
+if (-not (Test-Path $ConfigPath) -or ((Get-Content $ConfigPath -Raw) -match "YOUR_TELEGRAM_BOT_TOKEN_HERE")) {
+    Write-Host "Launching First-Run Setup Wizard..."
+    & $PythonExe $MainPy --setup-only --config $ConfigPath
+}
 if (-not (Test-Path $ConfigPath)) {
     Copy-Item $ExamplePath $ConfigPath
     Write-Host "Created config.json from config.example.json."
-    Write-Host "Please edit config.json with your bot_token, allowed_user_ids, and proxy_url (if needed)."
 }
 
 # Register Task Scheduler job to run at user logon (hidden window)
