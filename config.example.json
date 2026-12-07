@@ -1,0 +1,80 @@
+{
+  "telegram": {
+    "bot_token": "YOUR_TELEGRAM_BOT_TOKEN_HERE",
+    "allowed_user_ids": [
+      123456789
+    ],
+    "admin_chat_id": 123456789,
+    "proxy_url": ""
+  },
+  "connection": {
+    "connect_timeout_seconds": 10,
+    "retry_interval_seconds": 15,
+    "notify_desktop_on_connection_error": true,
+    "error_alert_cooldown_minutes": 5,
+    "notify_desktop_on_reconnect": true
+  },
+  "security": {
+    "pin_code": "",
+    "pin_session_minutes": 15,
+    "confirm_dangerous_actions": true,
+    "allow_shell": true,
+    "shell_timeout_seconds": 30,
+    "blocked_shell_patterns": [
+      "rm -rf /",
+      "mkfs",
+      ":(){:|:&};:"
+    ],
+    "allow_power_actions": true,
+    "allow_file_download": true,
+    "allow_file_upload": true,
+    "allow_file_delete": false,
+    "allowed_paths": [
+      "~"
+    ]
+  },
+  "files": {
+    "default_browse_dir": "~",
+    "upload_dir": "~/Downloads/TelegramRemote",
+    "max_download_size_mb": 48
+  },
+  "notifications": {
+    "notify_on_startup": true,
+    "notify_on_shutdown": true,
+    "notify_unauthorized_access": true
+  },
+  "monitoring": {
+    "enable_resource_alerts": true,
+    "check_interval_seconds": 60,
+    "alert_cooldown_minutes": 15,
+    "cpu_threshold_percent": 90,
+    "ram_threshold_percent": 90,
+    "disk_threshold_percent": 90,
+    "battery_low_percent": 15
+  },
+  "system": {
+    "hostname_label": "My Linux PC",
+    "quick_apps": {
+      "Browser": "xdg-open https://google.com",
+      "Terminal": "gnome-terminal",
+      "Files": "nautilus ~",
+      "VS Code": "code"
+    },
+    "managed_services": [
+      "ssh",
+      "docker",
+      "NetworkManager",
+      "bluetooth"
+    ],
+    "ping_hosts": [
+      "1.1.1.1",
+      "8.8.8.8"
+    ]
+  },
+  "logging": {
+    "level": "INFO",
+    "file": "logs/pc_remote.log",
+    "max_bytes": 5242880,
+    "backup_count": 3
+  }
+}
