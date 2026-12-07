@@ -7,8 +7,8 @@
 
   <p align="center">
     <a href="https://github.com/SobhanBagherian/Pc-Remote"><img src="assets/badges/repo.png" height="20" alt="SobhanBagherian/Pc-Remote"/></a>
-    <a href="https://github.com/SobhanBagherian/Pc-Remote/stargazers"><img src="https://badgen.net/github/stars/SobhanBagherian/Pc-Remote?icon=github&color=00bcd4" height="20" alt="Stars"/></a>
-    <a href="https://github.com/SobhanBagherian/Pc-Remote/network/members"><img src="https://badgen.net/github/forks/SobhanBagherian/Pc-Remote?icon=github&color=00bcd4" height="20" alt="Forks"/></a>
+    <a href="https://github.com/SobhanBagherian/Pc-Remote/stargazers"><img src="assets/badges/stars.png" height="20" alt="Stars"/></a>
+    <a href="https://github.com/SobhanBagherian/Pc-Remote/network/members"><img src="assets/badges/forks.png" height="20" alt="Forks"/></a>
     <a href="https://github.com/SobhanBagherian/Pc-Remote/releases/tag/v1.1.0"><img src="assets/badges/version.png" height="20" alt="Version v1.1.0"/></a>
     <a href="https://www.python.org/"><img src="assets/badges/python.png" height="20" alt="Python 3.x"/></a>
     <a href="https://core.telegram.org/bots/api"><img src="assets/badges/telegram.png" height="20" alt="Telegram Bot API"/></a>
