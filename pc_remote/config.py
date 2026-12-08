@@ -10,6 +10,13 @@ from pathlib import Path
 from typing import Any
 
 
+DEFAULT_FALLBACK_PROXY_LISTS: list[str] = [
+    "https://raw.githubusercontent.com/proxifly/free-proxy-list/refs/heads/main/proxies/protocols/socks5/data.json",
+    "https://raw.githubusercontent.com/proxifly/free-proxy-list/refs/heads/main/proxies/protocols/socks4/data.json",
+    "https://raw.githubusercontent.com/proxifly/free-proxy-list/refs/heads/main/proxies/protocols/https/data.json",
+    "https://raw.githubusercontent.com/proxifly/free-proxy-list/refs/heads/main/proxies/protocols/http/data.json",
+]
+
 DEFAULT_CONFIG: dict[str, Any] = {
     "telegram": {
         "bot_token": "",
@@ -23,6 +30,14 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "notify_desktop_on_connection_error": True,
         "error_alert_cooldown_minutes": 5,
         "notify_desktop_on_reconnect": True,
+        "fallback_proxy_enabled": True,
+        "fallback_proxy_lists": list(DEFAULT_FALLBACK_PROXY_LISTS),
+        "fallback_proxy_timeout_seconds": 5,
+        "fallback_proxy_concurrency": 10,
+        "fallback_proxy_max_candidates": 30,
+        "fallback_proxy_auto_optimize": True,
+        "fallback_proxy_benchmark_candidates": 60,
+        "fallback_proxy_optimize_interval_seconds": 300,
     },
     "security": {
         "pin_code": "",
@@ -115,6 +130,7 @@ class AppConfig:
 
     path: Path
     raw: dict[str, Any] = field(default_factory=dict)
+    runtime_proxy_url: str = field(default="", init=False, repr=False)
 
     @classmethod
     def load(cls, config_path: str | Path | None = None) -> "AppConfig":
@@ -184,6 +200,10 @@ class AppConfig:
     @property
     def proxy_url(self) -> str:
         return str(self.raw["telegram"].get("proxy_url", "") or "").strip()
+
+    @property
+    def effective_proxy_url(self) -> str:
+        return self.runtime_proxy_url.strip() or self.proxy_url
 
     @property
     def connection(self) -> dict[str, Any]:

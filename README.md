@@ -9,7 +9,7 @@
     <a href="https://github.com/SobhanBagherian/Pc-Remote"><img src="assets/badges/repo.png" height="20" alt="SobhanBagherian/Pc-Remote"/></a>
     <a href="https://github.com/SobhanBagherian/Pc-Remote/stargazers"><img src="assets/badges/stars.png" height="20" alt="Stars"/></a>
     <a href="https://github.com/SobhanBagherian/Pc-Remote/network/members"><img src="assets/badges/forks.png" height="20" alt="Forks"/></a>
-    <a href="https://github.com/SobhanBagherian/Pc-Remote/releases/tag/v1.1.0"><img src="assets/badges/version.png" height="20" alt="Version v1.1.0"/></a>
+    <a href="https://github.com/SobhanBagherian/Pc-Remote/releases/tag/v1.2.0"><img src="assets/badges/version.png" height="20" alt="Version v1.2.0"/></a>
     <a href="https://www.python.org/"><img src="assets/badges/python.png" height="20" alt="Python 3.x"/></a>
     <a href="https://core.telegram.org/bots/api"><img src="assets/badges/telegram.png" height="20" alt="Telegram Bot API"/></a>
     <a href="#gear-installation-from-scratch"><img src="assets/badges/platform.png" height="20" alt="Platform Linux | Windows | macOS"/></a>
@@ -119,22 +119,22 @@ A clean, modular, and security-first **Cross-Platform Telegram PC Remote Control
 
 <!-- About the Project -->
 ## :star2: About the Project
-**PC-Remote** (`v1.1.0`) is built for developers, homelab owners, and power users who want complete remote control over **Linux**, **Windows**, and **macOS** machines directly from Telegram without exposing SSH or RDP ports. Every credential, user ID, threshold, and variable setting lives in `config.json` (excluded from Git via `.gitignore`), while `config.example.json` serves as a clean GitHub template.
+**PC-Remote** (`v1.2.0`) is built for developers, homelab owners, and power users who want complete remote control over **Linux**, **Windows**, and **macOS** machines directly from Telegram without exposing SSH or RDP ports. Every credential, user ID, threshold, and variable setting lives in `config.json` (excluded from Git via `.gitignore`), while `config.example.json` serves as a clean GitHub template.
 
 <!-- Features -->
 ### 🎯 Features
 
 - **Interactive First-Run Setup Wizard** - Automatically prompts on first launch (or via `python main.py --setup`) for your Telegram Bot Token, numeric User ID(s), Admin Chat ID, optional Proxy URL, Device Name, PIN code, and variable thresholds, saving everything to `config.json`.
 - **Boot &amp; Shutdown Lifecycle Notifications** - Automatically starts when the system powers on, sends **🟢 System Online** on startup and **🔴 PC-Remote Stopped** on shutdown/reboot (`SIGTERM`) to `admin_chat_id`.
-- **Resilient Proxy &amp; Offline Banner** - Native HTTP/HTTPS/SOCKS5 proxy support (`httpx[socks]`) with automatic retry loop and top-of-screen connection failure alerts when Telegram is unreachable.
+- **Resilient Proxy Fallback &amp; VPN Auto-Optimizer** - Supports HTTP/HTTPS/SOCKS5/SOCKS4 proxies, automatically falls back to public proxy lists (`socks5`, `socks4`, `https`, `http`) with a top-of-screen **Checking Proxies (Cancel)** banner, connects immediately to the first working proxy, and benchmarks faster proxies in the background like VPN Fastest mode.
 - **Full System Telemetry &amp; Process Control** - Real-time CPU (overall &amp; per-core), frequency, load average, RAM, Swap, Disk partitions, uptime, temperature sensors, fan RPM, battery level, top processes, `/ps` search, and `/kill PID`.
 - **Background Resource Alerts** - Periodic watcher sending cooldown-rate-limited Telegram alerts when CPU, RAM, disk usage, or low battery crosses your configured thresholds.
 - **Power, Session &amp; Scheduled Timers** - Shutdown, Reboot, Suspend, Hibernate, Lock/Unlock screen, Power Profile switching (`performance` / `balanced` / `power-saver`), and scheduled timers (`/timer 30`) with a 1-minute warning.
 - **Audio &amp; Media Playback** - Volume status, exact `/vol 0-150`, +/-10% stepping, speaker/mic mute, Now Playing track info, and `PlayPause` / `Next` / `Previous` / `Stop` controls.
 - **Network, Ports, Wi-Fi &amp; Bluetooth** - Public IP, interface IPv4 addresses, live Rx/Tx speeds, total traffic, listening TCP/UDP ports, ping tests, and Wi-Fi/Bluetooth toggles.
-- **File Manager &amp; Two-Way Transfer** - Paginated inline directory browser (`/ls`) restricted to `allowed_paths`, file &amp; auto-zipped folder downloads (`/get`), direct uploads from Telegram chat, file search (`/find`), and optional confirmed deletion.
-- **Interactive Shell, Services &amp; Quick Apps** - One-shot `/sh <cmd>` and interactive shell mode tracking `cd` CWD with dangerous-pattern filtering, `systemd`/Windows service controls (`/svc`), and Quick App launcher (`/open`).
-- **Desktop Interaction** - Desktop notifications (`/notify`), clipboard read/write (`/clip`, `/setclip`), screenshots (`/shot`), webcam snapshots (`/cam`), and Text-to-Speech (`/say`).
+- **Mobile-Friendly File Manager &amp; Progress Downloads** - Paginated browser (`/ls`) with **Remote** shortcut, Move, Copy, Rename/Format, New Folder, Archive Extract, URL downloader (`/dl`), and Telegram upload cards with folder picker, rename/format editor, and live progress bar + speed + ETA.
+- **Terminal / CMD &amp; App Launcher/Killer** - Interactive `/sh` &amp; `/cmd` (`bash`/`sh`/`cmd`/`powershell`) returning `Terminal` copyable code blocks, installed app launcher (`/apps`), running app manager/closer (`/running`), `systemd`/Windows service controls (`/svc`), and Quick App launcher (`/open`).
+- **Desktop Interaction** - Desktop notifications (`/notify`), clipboard read/write (`/clip`, `/setclip`), screenshots (`/shot`), webcam snapshots (`/cam`), keyboard hotkeys, and Text-to-Speech (`/say`).
 - **Multi-Layer Security** - User ID whitelist with unauthorized access notifications, optional expiring PIN session lock (`/pin`, `/lockbot`), two-step confirmation buttons, and live config reload (`/reload`).
 
 <div>&nbsp;</div>

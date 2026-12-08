@@ -228,8 +228,8 @@ class ResourceAlertMonitor:
 
     def _can_alert(self, key: str, cooldown_minutes: float) -> bool:
         now = time.monotonic()
-        last = self._last_alert.get(key, 0.0)
-        if now - last >= cooldown_minutes * 60.0:
+        last = self._last_alert.get(key)
+        if last is None or (now - last) >= cooldown_minutes * 60.0:
             self._last_alert[key] = now
             return True
         return False

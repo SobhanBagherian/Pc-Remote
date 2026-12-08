@@ -6,16 +6,9 @@ import ctypes
 import os
 import re
 
-from pc_remote.utils import IS_MACOS, IS_WINDOWS, escape_html, run_cmd, which_any
+from pc_remote.utils import IS_MACOS, IS_WINDOWS, escape_html, get_session_env, run_cmd, which_any
 
-
-def _session_env() -> dict[str, str]:
-    env = os.environ.copy()
-    if not IS_WINDOWS and hasattr(os, "getuid"):
-        uid = os.getuid()
-        env.setdefault("XDG_RUNTIME_DIR", f"/run/user/{uid}")
-        env.setdefault("DBUS_SESSION_BUS_ADDRESS", f"unix:path=/run/user/{uid}/bus")
-    return env
+_session_env = get_session_env
 
 
 def _win_send_key(vk_code: int, repeat: int = 1) -> None:

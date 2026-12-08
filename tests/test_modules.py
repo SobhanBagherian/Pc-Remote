@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 from pc_remote.config import AppConfig
-from pc_remote.modules import system, terminal
+from pc_remote.modules import apps, system, terminal
 from pc_remote.modules.power import PowerManager
 from pc_remote.utils import format_bytes, format_duration, make_progress_bar
 
@@ -88,3 +88,32 @@ def test_power_timer_schedule_and_cancel() -> None:
         assert pm.cancel_schedule() is False
 
     asyncio.run(_run())
+
+
+def test_shell_cd_dash_and_non_hanging_stdin(tmp_path: Path) -> None:
+    cfg = _make_cfg(tmp_path)
+    sub = tmp_path / "sub"
+    sub.mkdir()
+
+    _, _, cwd1 = asyncio.run(terminal.execute_shell(f"cd {sub}", tmp_path, cfg))
+    assert cwd1 == sub.resolve()
+
+    _, _, cwd_back = asyncio.run(terminal.execute_shell("cd -", cwd1, cfg, prev_cwd=tmp_path))
+    assert cwd_back == tmp_path.resolve()
+
+    # `cat` with DEVNULL stdin must exit immediately instead of timing out
+    rc, _, _ = asyncio.run(terminal.execute_shell("cat", tmp_path, cfg, shell_type="sh"))
+    assert rc == 0
+
+
+def test_apps_discovery_and_running_list(tmp_path: Path) -> None:
+    cfg = _make_cfg(tmp_path)
+    discovered = apps.discover_installed_apps(cfg)
+    assert any(a.source == "quick" for a in discovered)
+
+    running = apps.list_running_apps()
+    assert isinstance(running, list)
+    # Must never close bot's own PID
+    import os
+    ok, _ = apps.close_running_app("self", [os.getpid()])
+    assert ok is False

@@ -63,6 +63,22 @@ class PowerManager:
             return True, "❄️ System is entering Hibernate mode."
         return False, f"Failed to hibernate system: {escape_html(err or out)}"
 
+    async def _linux_session_id(self) -> str | None:
+        rc, out, _ = await run_cmd(["loginctl", "list-sessions", "--no-legend"])
+        if rc != 0 or not out:
+            return None
+        fallback_id: str | None = None
+        for line in out.splitlines():
+            parts = line.split()
+            if len(parts) < 3:
+                continue
+            sid = parts[0]
+            if "tty" in line or "seat" in line:
+                return sid
+            if fallback_id is None:
+                fallback_id = sid
+        return fallback_id
+
     async def lock_screen(self) -> tuple[bool, str]:
         if IS_WINDOWS:
             try:
@@ -74,7 +90,9 @@ class PowerManager:
             rc, out, err = await run_cmd(["pmset", "displaysleepnow"])
             return (True, "🔒 Display put to sleep / locked.") if rc == 0 else (False, escape_html(err or out))
 
-        rc, out, err = await run_cmd(["loginctl", "lock-session"])
+        sid = await self._linux_session_id()
+        cmd = ["loginctl", "lock-session", sid] if sid else ["loginctl", "lock-sessions"]
+        rc, out, err = await run_cmd(cmd)
         if rc == 0:
             return True, "🔒 Screen locked."
         return False, f"Failed to lock screen: {escape_html(err or out)}"
@@ -82,7 +100,9 @@ class PowerManager:
     async def unlock_screen(self) -> tuple[bool, str]:
         if IS_WINDOWS or IS_MACOS:
             return False, "Remote screen unlock is not supported on this OS for security reasons."
-        rc, out, err = await run_cmd(["loginctl", "unlock-session"])
+        sid = await self._linux_session_id()
+        cmd = ["loginctl", "unlock-session", sid] if sid else ["loginctl", "unlock-sessions"]
+        rc, out, err = await run_cmd(cmd)
         if rc == 0:
             return True, "🔓 Screen unlocked."
         return False, f"Failed to unlock screen: {escape_html(err or out)}"

@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+import glob
 import html
+import locale
 import logging
+import os
 import shutil
 import subprocess
 import sys
@@ -115,16 +118,63 @@ def is_path_allowed(target: Path, allowed_roots: Sequence[Path]) -> bool:
     return False
 
 
+def get_session_env() -> dict[str, str]:
+    """Return environment variables wired to the active desktop user session."""
+    env = os.environ.copy()
+    if not IS_WINDOWS and not IS_MACOS and hasattr(os, "getuid"):
+        uid = os.getuid()
+        runtime_dir = env.get("XDG_RUNTIME_DIR") or f"/run/user/{uid}"
+        env["XDG_RUNTIME_DIR"] = runtime_dir
+
+        bus_sock = Path(runtime_dir) / "bus"
+        if bus_sock.exists() and not env.get("DBUS_SESSION_BUS_ADDRESS"):
+            env["DBUS_SESSION_BUS_ADDRESS"] = f"unix:path={bus_sock}"
+        else:
+            env.setdefault("DBUS_SESSION_BUS_ADDRESS", f"unix:path=/run/user/{uid}/bus")
+
+        if not env.get("WAYLAND_DISPLAY"):
+            wayland_socks = sorted(glob.glob(f"{runtime_dir}/wayland-*"))
+            wayland_socks = [s for s in wayland_socks if not s.endswith(".lock")]
+            if wayland_socks:
+                env["WAYLAND_DISPLAY"] = Path(wayland_socks[0]).name
+            else:
+                env["WAYLAND_DISPLAY"] = "wayland-0"
+
+        if not env.get("DISPLAY"):
+            x11_socks = sorted(glob.glob("/tmp/.X11-unix/X*"))
+            if x11_socks:
+                num = Path(x11_socks[0]).name.lstrip("X")
+                env["DISPLAY"] = f":{num or '0'}"
+            else:
+                env["DISPLAY"] = ":0"
+    return env
+
+
+def decode_process_output(data: bytes) -> str:
+    """Decode subprocess bytes cleanly, supporting UTF-8 and Windows OEM codepages."""
+    if not data:
+        return ""
+    try:
+        return data.decode("utf-8").strip()
+    except UnicodeDecodeError:
+        if IS_WINDOWS:
+            enc = locale.getpreferredencoding(False) or "cp1252"
+            return data.decode(enc, errors="replace").strip()
+        return data.decode("utf-8", errors="replace").strip()
+
+
 async def run_cmd(
     cmd: Sequence[str] | str,
     *,
     shell: bool = False,
+    executable: str | None = None,
     timeout: float = 15.0,
     cwd: str | Path | None = None,
     env: dict[str, str] | None = None,
 ) -> tuple[int, str, str]:
     """Run a command asynchronously and return (returncode, stdout, stderr)."""
     kwargs: dict[str, object] = {
+        "stdin": asyncio.subprocess.DEVNULL,
         "stdout": asyncio.subprocess.PIPE,
         "stderr": asyncio.subprocess.PIPE,
         "cwd": str(cwd) if cwd else None,
@@ -134,6 +184,8 @@ async def run_cmd(
         kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
     if shell:
+        if executable:
+            kwargs["executable"] = executable
         proc = await asyncio.create_subprocess_shell(str(cmd), **kwargs)
     else:
         proc = await asyncio.create_subprocess_exec(*cmd, **kwargs)
@@ -142,8 +194,8 @@ async def run_cmd(
         stdout_b, stderr_b = await asyncio.wait_for(proc.communicate(), timeout=timeout)
         return (
             proc.returncode if proc.returncode is not None else -1,
-            stdout_b.decode("utf-8", errors="replace").strip(),
-            stderr_b.decode("utf-8", errors="replace").strip(),
+            decode_process_output(stdout_b),
+            decode_process_output(stderr_b),
         )
     except asyncio.TimeoutError:
         proc.kill()

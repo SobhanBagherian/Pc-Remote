@@ -5,21 +5,14 @@ from __future__ import annotations
 import asyncio
 import glob
 import os
+import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
-from pc_remote.utils import IS_MACOS, IS_WINDOWS, escape_html, run_cmd, which_any
+from pc_remote.utils import IS_MACOS, IS_WINDOWS, escape_html, get_session_env, run_cmd, which_any
 
-
-def _session_env() -> dict[str, str]:
-    env = os.environ.copy()
-    if not IS_WINDOWS and not IS_MACOS and hasattr(os, "getuid"):
-        uid = os.getuid()
-        env.setdefault("XDG_RUNTIME_DIR", f"/run/user/{uid}")
-        env.setdefault("DBUS_SESSION_BUS_ADDRESS", f"unix:path=/run/user/{uid}/bus")
-        env.setdefault("DISPLAY", ":0")
-        env.setdefault("WAYLAND_DISPLAY", "wayland-0")
-    return env
+_session_env = get_session_env
 
 
 def _ps_escape(text: str) -> str:
@@ -99,6 +92,181 @@ async def show_top_screen_banner(title: str, body: str) -> bool:
     return False
 
 
+_TK_BANNER_SCRIPT = """
+import sys, threading
+import tkinter as tk
+
+root = tk.Tk()
+root.overrideredirect(True)
+root.attributes("-topmost", True)
+root.configure(bg="#1f2937")
+
+frame = tk.Frame(root, bg="#1f2937", padx=14, pady=8, highlightthickness=1, highlightbackground="#3b82f6")
+frame.pack()
+
+label = tk.Label(frame, text=sys.argv[1], fg="#f9fafb", bg="#1f2937", font=("Sans", 10, "bold"))
+label.pack(side="left", padx=(0, 12))
+
+def on_cancel():
+    print("cancel", flush=True)
+    root.destroy()
+
+btn = tk.Button(frame, text="Cancel", command=on_cancel, bg="#dc2626", fg="white", relief="flat", padx=10, pady=2)
+btn.pack(side="right")
+
+root.update_idletasks()
+w = root.winfo_reqwidth()
+sw = root.winfo_screenwidth()
+root.geometry(f"+{max(0, (sw - w) // 2)}+12")
+
+def read_updates():
+    for line in sys.stdin:
+        msg = line.strip()
+        if msg:
+            root.after(0, lambda m=msg: label.config(text=m))
+
+threading.Thread(target=read_updates, daemon=True).start()
+root.mainloop()
+"""
+
+
+class ProxyCheckBanner:
+    """
+    Top-of-screen live status banner shown while probing fallback proxies,
+    with an interactive Cancel button that sets cancel_event immediately.
+    """
+
+    def __init__(self) -> None:
+        self._proc: asyncio.subprocess.Process | None = None
+        self._watch_task: asyncio.Task[None] | None = None
+        self._notif_id: str | None = None
+        self._mode: str = "none"
+
+    async def start(self, title: str, body: str, cancel_event: asyncio.Event) -> bool:
+        """Show the banner and watch for user Cancel click."""
+        if not IS_WINDOWS and not IS_MACOS and which_any(["notify-send"]):
+            env = _session_env()
+            try:
+                self._proc = await asyncio.create_subprocess_exec(
+                    "notify-send",
+                    "-p",
+                    "-e",
+                    "-u",
+                    "normal",
+                    "-a",
+                    "PC-Remote",
+                    "-i",
+                    "network-transmit-receive",
+                    "-A",
+                    "cancel=Cancel",
+                    title,
+                    body,
+                    stdin=asyncio.subprocess.DEVNULL,
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.DEVNULL,
+                    env=env,
+                )
+                self._mode = "notify-send"
+                if self._proc.stdout is not None:
+                    try:
+                        first_line = await asyncio.wait_for(self._proc.stdout.readline(), timeout=0.6)
+                        nid = first_line.decode("utf-8", errors="replace").strip()
+                        if nid.isdigit():
+                            self._notif_id = nid
+                    except asyncio.TimeoutError:
+                        pass
+                self._watch_task = asyncio.create_task(self._watch_stdout(cancel_event))
+                return True
+            except Exception:
+                self._proc = None
+
+        # Cross-platform top-center Tkinter banner fallback (Windows/macOS or Linux without notify-send)
+        py_bin = sys.executable or which_any(["python3"])
+        if py_bin:
+            try:
+                kwargs: dict[str, object] = {
+                    "stdin": asyncio.subprocess.PIPE,
+                    "stdout": asyncio.subprocess.PIPE,
+                    "stderr": asyncio.subprocess.DEVNULL,
+                }
+                if IS_WINDOWS:
+                    kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+                else:
+                    kwargs["env"] = _session_env()
+                self._proc = await asyncio.create_subprocess_exec(
+                    py_bin,
+                    "-c",
+                    _TK_BANNER_SCRIPT,
+                    f"{title} — {body}",
+                    **kwargs,  # type: ignore[arg-type]
+                )
+                self._mode = "tk"
+                self._watch_task = asyncio.create_task(self._watch_stdout(cancel_event))
+                return True
+            except Exception:
+                self._proc = None
+        return False
+
+    async def _watch_stdout(self, cancel_event: asyncio.Event) -> None:
+        if self._proc is None or self._proc.stdout is None:
+            return
+        try:
+            while True:
+                line = await self._proc.stdout.readline()
+                if not line:
+                    break
+                if line.decode("utf-8", errors="replace").strip().lower() == "cancel":
+                    cancel_event.set()
+                    break
+        except asyncio.CancelledError:
+            return
+        except Exception:
+            return
+
+    async def update(self, title: str, body: str) -> None:
+        """Update banner text in-place while checking proxies (preserving Cancel button)."""
+        if self._mode == "tk" and self._proc is not None and self._proc.stdin is not None and self._proc.returncode is None:
+            try:
+                self._proc.stdin.write(f"{title} — {body}\n".encode("utf-8"))
+                await self._proc.stdin.drain()
+            except Exception:
+                pass
+
+    async def finish(self, title: str, body: str, *, urgency: str = "normal") -> None:
+        """Close the checking banner and display the final status notification."""
+        if self._watch_task is not None and not self._watch_task.done():
+            self._watch_task.cancel()
+            await asyncio.gather(self._watch_task, return_exceptions=True)
+
+        if self._proc is not None and self._proc.returncode is None:
+            try:
+                self._proc.terminate()
+                await asyncio.wait_for(self._proc.wait(), timeout=1.5)
+            except Exception:
+                try:
+                    self._proc.kill()
+                except Exception:
+                    pass
+        self._proc = None
+
+        if self._mode == "notify-send" and self._notif_id and which_any(["notify-send"]):
+            env = _session_env()
+            cmd = [
+                "notify-send",
+                "-r",
+                self._notif_id,
+                "-u",
+                urgency,
+                "-a",
+                "PC-Remote",
+                title,
+                body,
+            ]
+            await run_cmd(cmd, env=env, timeout=3.0)
+        else:
+            await send_desktop_notification(title, body, urgency=urgency)
+
+
 async def get_clipboard() -> tuple[bool, str]:
     """Read text from the system clipboard (Linux, Windows, macOS)."""
     if IS_WINDOWS:
@@ -122,6 +290,18 @@ async def get_clipboard() -> tuple[bool, str]:
             return True, out or "(Clipboard is empty)"
     if which_any(["xsel"]):
         rc, out, _ = await run_cmd(["xsel", "--clipboard", "--output"], env=env)
+        if rc == 0:
+            return True, out or "(Clipboard is empty)"
+    if which_any(["python3"]):
+        rc, out, _ = await run_cmd(
+            [
+                "python3",
+                "-c",
+                "import tkinter as tk; r=tk.Tk(); r.withdraw(); print(r.clipboard_get(), end=''); r.destroy()",
+            ],
+            env=env,
+            timeout=4.0,
+        )
         if rc == 0:
             return True, out or "(Clipboard is empty)"
 
@@ -250,6 +430,15 @@ async def take_screenshot() -> tuple[Path | None, str | None]:
         if rc == 0 and tmp_file.exists() and tmp_file.stat().st_size > 0:
             return tmp_file, None
 
+    if which_any(["python3"]):
+        rc, _, _ = await run_cmd(
+            ["python3", "-c", f"from PIL import ImageGrab; ImageGrab.grab().save({str(tmp_file)!r})"],
+            env=env,
+            timeout=8.0,
+        )
+        if rc == 0 and tmp_file.exists() and tmp_file.stat().st_size > 0:
+            return tmp_file, None
+
     return None, (
         "Automatic screenshot capture is unavailable in this Wayland/GNOME session.\n"
         "• GNOME Wayland restricts silent D-Bus screenshots by default.\n"
@@ -310,3 +499,89 @@ async def speak_text(text: str) -> tuple[bool, str]:
                 return True, "🗣 Text spoken on system speakers."
             return False, f"TTS error: {escape_html(err)}"
     return False, "No TTS engine (<code>spd-say</code> or <code>espeak-ng</code>) is installed."
+
+
+async def send_hotkey(combo: str) -> tuple[bool, str]:
+    """Send a keyboard shortcut / hotkey on the active desktop session."""
+    clean = combo.strip()
+    if not clean:
+        return False, "Hotkey cannot be empty."
+
+    if IS_WINDOWS:
+        vk_map = {
+            "space": 0x20,
+            "enter": 0x0D,
+            "return": 0x0D,
+            "escape": 0x1B,
+            "esc": 0x1B,
+            "tab": 0x09,
+            "ctrl": 0x11,
+            "alt": 0x12,
+            "shift": 0x10,
+            "win": 0x5B,
+            "super": 0x5B,
+            "left": 0x25,
+            "up": 0x26,
+            "right": 0x27,
+            "down": 0x28,
+            "f4": 0x73,
+            "f5": 0x74,
+            "f11": 0x7A,
+        }
+        parts = [p.strip().lower() for p in clean.split("+") if p.strip()]
+        codes: list[int] = []
+        for p in parts:
+            if p in vk_map:
+                codes.append(vk_map[p])
+            elif len(p) == 1 and p.isalnum():
+                codes.append(ord(p.upper()))
+            else:
+                return False, f"Unsupported key on Windows: <code>{escape_html(p)}</code>"
+        try:
+            import ctypes
+
+            user32 = ctypes.windll.user32  # type: ignore[attr-defined]
+            for c in codes:
+                user32.keybd_event(c, 0, 0, 0)
+            for c in reversed(codes):
+                user32.keybd_event(c, 0, 2, 0)
+            return True, f"⌨️ Sent hotkey: <code>{escape_html(clean)}</code>"
+        except Exception as exc:
+            return False, f"Failed to send hotkey: {escape_html(exc)}"
+
+    if IS_MACOS:
+        key = clean.lower()
+        script_map = {
+            "space": 'tell application "System Events" to key code 49',
+            "enter": 'tell application "System Events" to key code 36',
+            "escape": 'tell application "System Events" to key code 53',
+            "left": 'tell application "System Events" to key code 123',
+            "right": 'tell application "System Events" to key code 124',
+        }
+        script = script_map.get(key)
+        if not script:
+            return False, f"Unsupported macOS hotkey: <code>{escape_html(clean)}</code>"
+        rc, _, err = await run_cmd(["osascript", "-e", script], timeout=5.0)
+        return (True, f"⌨️ Sent hotkey: <code>{escape_html(clean)}</code>") if rc == 0 else (False, escape_html(err))
+
+    env = get_session_env()
+    if which_any(["xdotool"]):
+        xdo_map = {
+            "enter": "Return",
+            "esc": "Escape",
+            "escape": "Escape",
+            "space": "space",
+            "left": "Left",
+            "right": "Right",
+            "up": "Up",
+            "down": "Down",
+            "win": "Super_L",
+            "super": "Super_L",
+        }
+        parts = [xdo_map.get(p.strip().lower(), p.strip()) for p in clean.split("+") if p.strip()]
+        rc, _, err = await run_cmd(["xdotool", "key", "+".join(parts)], env=env, timeout=5.0)
+        if rc == 0:
+            return True, f"⌨️ Sent hotkey: <code>{escape_html(clean)}</code>"
+        return False, f"xdotool failed: {escape_html(err)}"
+
+    return False, "<code>xdotool</code> is required for keyboard shortcuts on Linux (<code>sudo apt install xdotool</code>)."

@@ -12,7 +12,20 @@
     "retry_interval_seconds": 15,
     "notify_desktop_on_connection_error": true,
     "error_alert_cooldown_minutes": 5,
-    "notify_desktop_on_reconnect": true
+    "notify_desktop_on_reconnect": true,
+    "fallback_proxy_enabled": true,
+    "fallback_proxy_lists": [
+      "https://raw.githubusercontent.com/proxifly/free-proxy-list/refs/heads/main/proxies/protocols/socks5/data.json",
+      "https://raw.githubusercontent.com/proxifly/free-proxy-list/refs/heads/main/proxies/protocols/socks4/data.json",
+      "https://raw.githubusercontent.com/proxifly/free-proxy-list/refs/heads/main/proxies/protocols/https/data.json",
+      "https://raw.githubusercontent.com/proxifly/free-proxy-list/refs/heads/main/proxies/protocols/http/data.json"
+    ],
+    "fallback_proxy_timeout_seconds": 5,
+    "fallback_proxy_concurrency": 10,
+    "fallback_proxy_max_candidates": 30,
+    "fallback_proxy_auto_optimize": true,
+    "fallback_proxy_benchmark_candidates": 60,
+    "fallback_proxy_optimize_interval_seconds": 300
   },
   "security": {
     "pin_code": "",
